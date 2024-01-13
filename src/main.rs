@@ -5,6 +5,9 @@ use std::path::{Path, PathBuf};
 use tracing::{info, Level};
 use tracing_subscriber;
 
+use crate::utils::export_file;
+use crate::utils::types::CurrencyMode;
+
 // pub mod logger;
 pub mod utils;
 
@@ -26,14 +29,17 @@ fn main() -> Result<(), Box<dyn Error>> {
     );
 
     let dependency_type = "whitelist";
-    let dependency_list = utils::import_filter(&PathBuf::from(filter_path), &dependency_type);
-    info!("find {} deps from {}", dependency_list.len(), dependency_type);
-    info!("{:?}", dependency_list.get(0));
-    info!("{:?}", dependency_list.get(1));
+    let filter_list = utils::import_filter(&PathBuf::from(filter_path), &dependency_type)?;
+    info!("find {} deps from {}", filter_list.len(), dependency_type);
 
-    // let pom_files = find_pom_files(input_dir)?;
-    // let all_dependencies = extract_all_dependencies(&pom_files)?;
-    // let filtered_dependencies = filter_dependencies(&all_dependencies, filter_list);
+    let pom_files = utils::find_pom_files(&input_dir)?;
+    info!("find {} pom files.", pom_files.len());
+    let all_dependencies = utils::extract_all_dependencies(pom_files, CurrencyMode::THREAD_POOL)?;
+    info!("parse {} dependencies.", all_dependencies.len());
+    let filtered_dependencies = utils::filter_dependencies(&all_dependencies, &filter_list);
+    println!("confirmed dependencies {:?}", filtered_dependencies.0);
+    println!("unconfirmed dependencies {:?}", filtered_dependencies.1);
+    utils::export_file(&filtered_dependencies, ".", "xlsx");
     // export_xlsx_file(
     //     &filtered_dependencies,
     //     "/path/to/export_directory",

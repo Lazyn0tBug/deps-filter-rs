@@ -2,8 +2,17 @@ use std::cmp::Ordering;
 
 #[derive(Debug, Clone, PartialEq, Eq, Hash)]
 pub struct Dependency {
-    group_id: String,
-    artifact_id: String,
+    pub group_id: String,
+    pub artifact_id: String,
+}
+
+impl Dependency {
+    pub fn new() -> Self{
+        Dependency {
+        group_id : String::new(),
+        artifact_id : String::new(),
+        }
+    }
 }
 
 impl Ord for Dependency {
@@ -20,4 +29,11 @@ impl PartialOrd for Dependency {
     fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
         Some(self.cmp(other))
     }
+}
+
+pub enum CurrencyMode {
+    THREADS,
+    THREAD_POOL,
+    FUTURE,
+    CORO,
 }
