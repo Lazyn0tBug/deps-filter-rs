@@ -23,3 +23,18 @@ use xml::reader::ParserConfig;
 pub mod types;
 pub mod xmls;
 pub mod files;
+
+
+#[derive(Debug, Error)]
+pub enum DepsUtilsError {
+    #[error("Could not read {0}!")]
+    IoError(#[from] std::io::Error),
+    #[error("xml reader error")]
+    XmlError(#[from] xml::reader::Error),
+    #[error("xlsx reader error")]
+    XlsError(#[from] XlsxError),
+    #[error("dep file {0:?} is empty!")]
+    EmptyUsername(u32),
+    #[error(transparent)]
+    OtherError(#[from] anyhow::Error),
+}

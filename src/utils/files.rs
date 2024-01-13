@@ -1,5 +1,7 @@
 #![allow(unused)]
 
+use crate::utils::types::Dependency;
+use crate::utils::DepsUtilsError;
 use anyhow::{bail, Context, Result};
 use async_std::task;
 use clap::error;
@@ -18,21 +20,6 @@ use std::thread;
 use std::vec::Vec;
 use thiserror::Error;
 use xml::reader::ParserConfig;
-use crate::utils::types::Dependency;
-
-#[derive(Debug, Error)]
-pub enum DepsUtilsError {
-    #[error("Could not read {0}!")]
-    IoError(#[from] std::io::Error),
-    #[error("xml reader error")]
-    XmlError(#[from] xml::reader::Error),
-    #[error("xlsx reader error")]
-    XlsError(#[from] XlsxError),
-    #[error("dep file {0:?} is empty!")]
-    EmptyUsername(u32),
-    #[error(transparent)]
-    OtherError(#[from] anyhow::Error),
-}
 
 pub fn import_filter(
     filter_path: &PathBuf,
@@ -78,7 +65,6 @@ fn is_deps_file(file: &PathBuf) -> bool {
     file.extension().map_or(false, |ext| ext == "xml")
 }
 
-
 fn is_valid_path(path: &PathBuf) -> bool {
     path.exists() && path.is_dir()
 }
@@ -94,8 +80,7 @@ pub fn filter_dependencies(
                 .any(|filter_dep_str| compare_artifact(&dep.artifact_id, filter_dep_str))
         });
 
-    let result = (new_deps, confirmed_deps);
-    result
+    (new_deps, confirmed_deps)
 }
 
 fn extract_seq(deps: &str) -> HashSet<String> {
@@ -157,27 +142,22 @@ fn export_xlsx_file(
 ) -> Result<(), DepsUtilsError> {
     let (new_dep_vec, confirmed_dep_vec) = dep_vecs;
 
-    let mut new_dep_data = Vec::new();
-    let mut confirmed_dep_data = Vec::new();
+    // let mut new_dep_data = Vec::new();
+    // let mut confirmed_dep_data = Vec::new();
     let new_banner = vec!["group_id", "artifact_id", "符合性说明", "检查结果"];
     let confirmed_banner = vec!["group_id", "artifact_id"];
 
-    new_dep_data.push(new_banner);
-    confirmed_dep_data.push(confirmed_banner);
+    let mut new_dep_data: Vec<Vec<&str>>= new_dep_vec
+        .iter()
+        .map(|dep| vec![dep.group_id.as_str(), dep.artifact_id.as_str()])
+        .collect();
+    let mut confirmed_dep_data: Vec<Vec<&str>> = confirmed_dep_vec
+        .iter()
+        .map(|dep| vec![dep.group_id.as_str(), dep.artifact_id.as_str()])
+        .collect();
 
-    for new_dep in new_dep_vec {
-        let mut rowsData = Vec::new();
-        rowsData.push(new_dep.group_id.as_str());
-        rowsData.push(new_dep.artifact_id.as_str());
-        new_dep_data.push(rowsData);
-    }
-
-    for confirm_dep in confirmed_dep_vec {
-        let mut rowsData = Vec::new();
-        rowsData.push(confirm_dep.group_id.as_str());
-        rowsData.push(confirm_dep.artifact_id.as_str());
-        confirmed_dep_data.push(rowsData);
-    }
+    new_dep_data.insert(0, new_banner);
+    confirmed_dep_data.insert(0, confirmed_banner);
 
     let mut workbook = Workbook::new();
     let worksheet = workbook.add_worksheet().set_name("未知依赖列表说明")?;
@@ -194,4 +174,3 @@ fn export_xlsx_file(
 
     Ok(())
 }
-

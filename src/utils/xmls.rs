@@ -21,20 +21,7 @@ use xml::reader::ParserConfig;
 // use crate::utils::types;
 use crate::utils::types::CurrencyMode;
 use crate::utils::types::Dependency;
-
-#[derive(Debug, Error)]
-pub enum DepsUtilsError {
-    #[error("Could not read {0}!")]
-    IoError(#[from] std::io::Error),
-    #[error("xml reader error")]
-    XmlError(#[from] xml::reader::Error),
-    #[error("xlsx reader error")]
-    XlsError(#[from] XlsxError),
-    #[error("dep file {0:?} is empty!")]
-    EmptyUsername(u32),
-    #[error(transparent)]
-    OtherError(#[from] anyhow::Error),
-}
+use crate::utils::DepsUtilsError;
 
 pub fn extract_all_dependencies(
     pom_files: Vec<String>,
@@ -145,10 +132,10 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
             },
             xml::reader::XmlEvent::Characters(text) => {
                 if in_dependency == true {
-                    if in_group == true {
+                    if in_group {
                         current_dependency.group_id.push_str(&text);
                     }
-                    if in_artifact == true {
+                    if in_artifact {
                         current_dependency.artifact_id.push_str(&text);
                     }
                 }
