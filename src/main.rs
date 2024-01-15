@@ -33,8 +33,9 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let pom_files = utils::files::find_pom_files(&input_dir)?;
     info!("find {} pom files.", pom_files.len());
-    let all_dependencies = utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREAD_POOL)?;
+    let all_dependencies = utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREADS)?;
     info!("parse {} dependencies.", all_dependencies.len());
+    // println!("dependencies {:?}", all_dependencies);
     let filtered_dependencies = utils::files::filter_dependencies(&all_dependencies, &filter_list);
     println!("confirmed dependencies {:?}", filtered_dependencies.0);
     println!("unconfirmed dependencies {:?}", filtered_dependencies.1);

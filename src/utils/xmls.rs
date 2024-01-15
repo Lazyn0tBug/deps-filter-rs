@@ -56,8 +56,9 @@ fn extract_all_dependencies_by_threads(
     for pom_file in pom_files {
         let all_dependencies_clone = all_dependencies.clone();
         let handle = thread::spawn(move || {
-            let denpendencies = extract_dependencies_from_file(&pom_file).unwrap();
-            all_dependencies_clone.lock().unwrap().extend(denpendencies);
+            let dependencies = extract_dependencies_from_file(&pom_file).unwrap();
+            println!("deps is {:?}", dependencies.get(0).unwrap());
+            all_dependencies_clone.lock().unwrap().extend(dependencies);
         });
         handles.push(handle);
     }
@@ -82,7 +83,6 @@ fn extract_all_dependencies_by_pool(
     Ok(all_dependencies)
 }
 
-
 fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, DepsUtilsError> {
     let file =
         BufReader::new(File::open(file_path).with_context(|| format!("Can't open {}", file_path))?);
@@ -98,10 +98,7 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
     let mut in_dependency = false;
     let mut in_group = false;
     let mut in_artifact = false;
-    let mut current_dependency = Dependency {
-        group_id: String::new(),
-        artifact_id: String::new(),
-    };
+    let mut current_dependency = Dependency::new();
 
     loop {
         let reader_event = xml_reader.next()?;
@@ -127,6 +124,7 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
                     }
                     if in_artifact {
                         current_dependency.artifact_id.push_str(&text);
+                        dependencies.push(current_dependency.clone());
                     }
                 }
             }
@@ -135,7 +133,6 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
                 "groupId" => in_group = false,
                 "artifactId" => {
                     in_artifact = false;
-                    dependencies.push(current_dependency);
                     current_dependency = Dependency::new();
                 }
                 _ => {}
@@ -147,8 +144,8 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
         }
     }
 
-    print!("{:?}", dependencies.len());
+    println!("new deps {:?}", dependencies.get(0).unwrap());
+    println!("{:?}", dependencies.len());
 
     Ok(dependencies)
 }
-
