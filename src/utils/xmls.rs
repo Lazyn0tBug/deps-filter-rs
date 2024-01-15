@@ -84,16 +84,12 @@ fn extract_all_dependencies_by_pool(
 
 
 fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, DepsUtilsError> {
-    // let file = fs::File::open(file_path)?;
-    // let reader = BufReader::new(file);
-    // let mut xml_reader = Reader::from_file(Path::new(file_path)).context("context")?;
-    // let reader = Reader::from_reader(xml_reader);
     let file =
         BufReader::new(File::open(file_path).with_context(|| format!("Can't open {}", file_path))?);
 
     let mut xml_reader = ParserConfig::default()
         .ignore_root_level_whitespace(true)
-        .ignore_comments(false)
+        .ignore_comments(true)
         .cdata_to_characters(true)
         .coalesce_characters(true)
         .create_reader(file);
@@ -102,17 +98,11 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
     let mut in_dependency = false;
     let mut in_group = false;
     let mut in_artifact = false;
-    let mut dependency_end = false;
-    // let mut group_id = String::new();
-    // let mut artifact_id = String::new();
     let mut current_dependency = Dependency {
         group_id: String::new(),
         artifact_id: String::new(),
     };
 
-    // xml_reader.trim_text(true);
-
-    let mut custom_entities: HashMap<String, String> = HashMap::new();
     loop {
         let reader_event = xml_reader.next()?;
 

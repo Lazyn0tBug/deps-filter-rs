@@ -73,12 +73,11 @@ pub fn filter_dependencies(
     all_dependencies: &Vec<Dependency>,
     filter_list_vec: &Vec<String>,
 ) -> (Vec<Dependency>, Vec<Dependency>) {
-    let (new_deps, confirmed_deps): (Vec<Dependency>, Vec<Dependency>) =
-        all_dependencies.iter().cloned().partition(|dep| {
-            !filter_list_vec
-                .iter()
-                .any(|filter_dep_str| compare_artifact(&dep.artifact_id, filter_dep_str))
-        });
+    let (new_deps, confirmed_deps) = all_dependencies.iter().cloned().partition(|dep| {
+        !filter_list_vec
+            .iter()
+            .any(|filter_dep_str| compare_artifact(&dep.artifact_id, filter_dep_str))
+    });
 
     (new_deps, confirmed_deps)
 }
@@ -92,7 +91,10 @@ fn extract_seq(deps: &str) -> HashSet<String> {
 fn compare_artifact(deps: &str, filter: &str) -> bool {
     let deps_artifact_set: HashSet<String> = extract_seq(deps);
     let filter_artifact_set: HashSet<String> = extract_seq(filter);
-    deps_artifact_set.intersection(&filter_artifact_set).count() > 0
+    deps_artifact_set
+        .intersection(&filter_artifact_set)
+        .next()
+        .is_some()
 }
 
 // pub fn import_filter() -> Vec<String>
@@ -147,7 +149,7 @@ fn export_xlsx_file(
     let new_banner = vec!["group_id", "artifact_id", "符合性说明", "检查结果"];
     let confirmed_banner = vec!["group_id", "artifact_id"];
 
-    let mut new_dep_data: Vec<Vec<&str>>= new_dep_vec
+    let mut new_dep_data: Vec<Vec<&str>> = new_dep_vec
         .iter()
         .map(|dep| vec![dep.group_id.as_str(), dep.artifact_id.as_str()])
         .collect();
