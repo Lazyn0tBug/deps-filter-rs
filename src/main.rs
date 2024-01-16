@@ -15,6 +15,7 @@ fn main() -> Result<(), Box<dyn Error>> {
     tracing_subscriber::fmt().with_max_level(Level::INFO).init();
 
     let (format, input_dir) = process_arguments();
+
     // 使用tracing来记录信息
     info!("Using input directory: {}", input_dir.display());
     info!("Output format: {}", format);
@@ -33,13 +34,15 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let pom_files = utils::files::find_pom_files(&input_dir)?;
     info!("find {} pom files.", pom_files.len());
-    let all_dependencies = utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREADS)?;
+    let mut all_dependencies = utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREADS)?;
+    all_dependencies.sort();
+    all_dependencies.dedup();
     info!("parse {} dependencies.", all_dependencies.len());
     // println!("dependencies {:?}", all_dependencies);
     let filtered_dependencies = utils::files::filter_dependencies(&all_dependencies, &filter_list);
-    println!("confirmed dependencies {:?}", filtered_dependencies.0);
-    println!("unconfirmed dependencies {:?}", filtered_dependencies.1);
-    utils::files::export_file(&filtered_dependencies, ".", "xlsx");
+    // println!("confirmed dependencies {:?}", filtered_dependencies.0);
+    // println!("unconfirmed dependencies {:?}", filtered_dependencies.1);
+    utils::files::export_file(&filtered_dependencies, input_dir, "xlsx");
     // export_xlsx_file(
     //     &filtered_dependencies,
     //     "/path/to/export_directory",

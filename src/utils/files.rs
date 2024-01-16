@@ -3,6 +3,7 @@
 use crate::utils::types::Dependency;
 use crate::utils::DepsUtilsError;
 use anyhow::{bail, Context, Result};
+// use async_std::path::Components;
 use async_std::task;
 use clap::error;
 use rayon::prelude::*;
@@ -14,11 +15,12 @@ use std::error::Error;
 use std::fs::{read_dir, read_to_string, File};
 use std::future::Future;
 use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
+use std::path::{Components, Path, PathBuf, MAIN_SEPARATOR};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::vec::Vec;
 use thiserror::Error;
+use walkdir::WalkDir;
 use xml::reader::ParserConfig;
 
 pub fn import_filter(
@@ -45,21 +47,40 @@ pub fn import_filter(
 }
 
 pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, Box<dyn Error>> {
-    let pom_files: Vec<String> = read_dir(input_directory)?
-        .filter_map(|entry| {
-            let path = entry.unwrap().path();
-            if is_deps_file(&path) {
-                // path.file_name().map(|file_name| file_name.to_string_lossy().into_owned())
-                path.file_name()
-                    .and_then(|file_name| file_name.to_str().map(|s| s.to_string()))
-            } else {
-                None
+    let mut pom_files: Vec<String> = Vec::new();
+    for entry in WalkDir::new(input_directory)
+        .into_iter()
+        .filter_map(|e| e.ok())
+    {
+        if let Ok(pom_path) = entry.path().canonicalize() {
+            if pom_path.is_file() && is_deps_file(&pom_path) {
+                let pom_file = pom_path.to_string_lossy();
+                println!("push file {} into list", pom_file.to_string());
+                pom_files.push(pom_file.to_string());
             }
-        })
-        .collect();
-
+        } else {
+            eprintln!("find an not valid file");
+        }
+    }
     Ok(pom_files)
 }
+
+// fn visit_dirs(dir: &PathBuf, pom_files: &mut Vec<String>) -> Result<(), Box<dyn Error>> {
+//     if dir.is_dir() {
+//         for entry in read_dir(dir)? {
+//             let entry = entry?;
+//             let path = entry.path();
+//             if path.is_dir() {
+//                 visit_dirs(&path, pom_files)?;
+//             } else if is_deps_file(&path) {
+//                 if let Some(file_name) = path.file_name().and_then(|file_name| file_name.to_str().map(|s| s.to_string())) {
+//                     pom_files.push(file_name);
+//                 }
+//             }
+//         }
+//     }
+//     Ok(())
+// }
 
 fn is_deps_file(file: &PathBuf) -> bool {
     file.extension().map_or(false, |ext| ext == "xml")
@@ -119,13 +140,30 @@ fn compare_artifact(deps: &str, filter: &str) -> bool {
 //     result
 // }
 
-pub fn export_file(dep_vecs: &(Vec<Dependency>, Vec<Dependency>), directory: &str, format: &str) {
+pub fn export_file(
+    dep_vecs: &(Vec<Dependency>, Vec<Dependency>),
+    directory: PathBuf,
+    format: &str,
+) {
+    let mut dest_dir = directory.clone();
+    if directory.is_relative() {
+        if let Ok(abs_path) = directory.canonicalize() {
+            dest_dir = abs_path;
+        } else {
+            println!("Failed to get absolute path for the directory");
+            return;
+        }
+    }
+
     let separator = std::path::MAIN_SEPARATOR;
-    let project_name = directory.replace(separator, "");
+    let dir_str = dest_dir.to_string_lossy();
+    let project_name = dest_dir.file_name().unwrap().to_string_lossy();
     let dest_filename = format!(
-        "{}/统一技术栈使用情况说明-{}.{}",
-        directory, project_name, format
+        "{0}{1}统一技术栈使用情况说明-{2}.{3}",
+        dir_str, MAIN_SEPARATOR, project_name, format
     );
+
+    println!("export deps filter file {}", dest_filename);
 
     match format {
         "csv" => {}

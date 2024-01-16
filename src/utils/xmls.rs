@@ -38,14 +38,16 @@ pub fn extract_all_dependencies(
 fn extract_all_dependencies_by_single(
     pom_files: Vec<String>,
 ) -> Result<Vec<Dependency>, DepsUtilsError> {
-    let mut all_dependencies: Vec<Dependency> = Vec::new();
+    let mut all_dependencies: HashSet<Dependency> = HashSet::new();
 
     for pom_file in pom_files {
         let denpendencies = extract_dependencies_from_file(&pom_file)?;
         all_dependencies.extend(denpendencies);
     }
+    
+    let unique_dependencies: Vec<Dependency> = all_dependencies.into_iter().collect();
 
-    Ok(all_dependencies)
+    Ok(unique_dependencies)
 }
 
 fn extract_all_dependencies_by_threads(
@@ -57,7 +59,6 @@ fn extract_all_dependencies_by_threads(
         let all_dependencies_clone = all_dependencies.clone();
         let handle = thread::spawn(move || {
             let dependencies = extract_dependencies_from_file(&pom_file).unwrap();
-            println!("deps is {:?}", dependencies.get(0).unwrap());
             all_dependencies_clone.lock().unwrap().extend(dependencies);
         });
         handles.push(handle);
@@ -144,8 +145,7 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
         }
     }
 
-    println!("new deps {:?}", dependencies.get(0).unwrap());
-    println!("{:?}", dependencies.len());
+    // println!("{:?}", dependencies.len());
 
     Ok(dependencies)
 }
