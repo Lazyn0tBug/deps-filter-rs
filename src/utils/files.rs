@@ -39,10 +39,11 @@ pub fn import_filter(
             }
 
             if parse_deps && !line.trim().is_empty() {
-                dependency_list.extend(line.trim().split(',').map(|dep| dep.trim().to_string()));
+                dependency_list.extend(line.trim().split(',').map(|dep| dep.trim().to_lowercase()));
             }
         }
     }
+    // println!("dep filter list is \n {:?}", dependency_list);
     Ok(dependency_list)
 }
 
@@ -54,9 +55,9 @@ pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, Box<dyn 
     {
         if let Ok(pom_path) = entry.path().canonicalize() {
             if pom_path.is_file() && is_deps_file(&pom_path) {
-                let pom_file = pom_path.to_string_lossy();
-                println!("push file {} into list", pom_file.to_string());
-                pom_files.push(pom_file.to_string());
+                let pom_file = pom_path.to_string_lossy().to_string();
+                println!("push file {} into list", pom_file);
+                pom_files.push(pom_file);
             }
         } else {
             eprintln!("find an not valid file");
@@ -105,7 +106,7 @@ pub fn filter_dependencies(
 
 fn extract_seq(deps: &str) -> HashSet<String> {
     deps.split(|c| c == '-' || c == ' ')
-        .map(|s| s.to_string())
+        .map(|s| s.to_lowercase())
         .collect()
 }
 

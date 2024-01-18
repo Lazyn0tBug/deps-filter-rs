@@ -13,6 +13,10 @@ impl Dependency {
         artifact_id : String::new(),
         }
     }
+
+    pub fn is_full(&self) -> bool {
+        (!self.group_id.is_empty() && !self.artifact_id.is_empty())
+    }
 }
 
 impl Ord for Dependency {

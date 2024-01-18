@@ -44,7 +44,7 @@ fn extract_all_dependencies_by_single(
         let denpendencies = extract_dependencies_from_file(&pom_file)?;
         all_dependencies.extend(denpendencies);
     }
-    
+
     let unique_dependencies: Vec<Dependency> = all_dependencies.into_iter().collect();
 
     Ok(unique_dependencies)
@@ -110,10 +110,8 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
                 "dependency" | "plugin" => in_dependency = true,
                 "groupId" => {
                     in_group = true;
-                    in_artifact = false;
                 }
                 "artifactId" => {
-                    in_group = false;
                     in_artifact = true;
                 }
                 _ => {}
@@ -122,19 +120,31 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
                 if in_dependency == true {
                     if in_group {
                         current_dependency.group_id.push_str(&text);
+                        if current_dependency.is_full() {
+                            dependencies.push(current_dependency.clone());
+                        }
                     }
                     if in_artifact {
                         current_dependency.artifact_id.push_str(&text);
-                        dependencies.push(current_dependency.clone());
+                        if current_dependency.is_full() {
+                            dependencies.push(current_dependency.clone());
+                        }
                     }
                 }
             }
             xml::reader::XmlEvent::EndElement { name } => match name.local_name.as_str() {
                 "dependency" | "plugin" => in_dependency = false,
-                "groupId" => in_group = false,
+                "groupId" => {
+                    in_group = false;
+                    if current_dependency.is_full() {
+                        current_dependency = Dependency::new();
+                    }
+                }
                 "artifactId" => {
                     in_artifact = false;
-                    current_dependency = Dependency::new();
+                    if current_dependency.is_full() {
+                        current_dependency = Dependency::new();
+                    }
                 }
                 _ => {}
             },
