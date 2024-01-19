@@ -23,6 +23,7 @@ use xml::reader::ParserConfig;
 pub mod types;
 pub mod xmls;
 pub mod files;
+// pub mod log;
 
 
 #[derive(Debug, Error)]

@@ -22,6 +22,7 @@ use std::vec::Vec;
 use thiserror::Error;
 use walkdir::WalkDir;
 use xml::reader::ParserConfig;
+use tracing::{info};
 
 pub fn import_filter(
     filter_path: &PathBuf,
@@ -43,7 +44,7 @@ pub fn import_filter(
             }
         }
     }
-    // println!("dep filter list is \n {:?}", dependency_list);
+    info!("dep filter list is \n {:?}", dependency_list);
     Ok(dependency_list)
 }
 
@@ -56,7 +57,7 @@ pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, Box<dyn 
         if let Ok(pom_path) = entry.path().canonicalize() {
             if pom_path.is_file() && is_deps_file(&pom_path) {
                 let pom_file = pom_path.to_string_lossy().to_string();
-                println!("push file {} into list", pom_file);
+                info!("push file {} into list", pom_file);
                 pom_files.push(pom_file);
             }
         } else {
