@@ -6,6 +6,7 @@ use clap::error;
 use rayon::prelude::*;
 use rust_xlsxwriter::{Workbook, XlsxError};
 use smol::{future, Executor, Timer};
+use tracing::{info, instrument};
 use std::borrow::Cow;
 use std::collections::{HashMap, HashSet};
 use std::error::Error;
@@ -46,6 +47,7 @@ fn regular_dependencies(mut dependencies: Vec<Dependency>) -> Result<Vec<Depende
 {
     dependencies.sort();
     dependencies.dedup();
+    info!("you get {} dependencies from pom files", dependencies.len());
     Ok(dependencies)
 }
 
@@ -98,6 +100,7 @@ fn extract_all_dependencies_by_pool(
     Ok(all_dependencies)
 }
 
+#[instrument]
 fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, DepsUtilsError> {
     let file =
         BufReader::new(File::open(file_path).with_context(|| format!("Can't open {}", file_path))?);
@@ -136,12 +139,14 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
                         current_dependency.group_id.push_str(&text);
                         if current_dependency.is_full() {
                             dependencies.push(current_dependency.clone());
+                            info!("push dependencies into vec");
                         }
                     }
                     if in_artifact {
                         current_dependency.artifact_id.push_str(&text);
                         if current_dependency.is_full() {
                             dependencies.push(current_dependency.clone());
+                            info!("push dependencies into vec");
                         }
                     }
                 }

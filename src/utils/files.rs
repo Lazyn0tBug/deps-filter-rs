@@ -22,7 +22,7 @@ use std::vec::Vec;
 use thiserror::Error;
 use walkdir::WalkDir;
 use xml::reader::ParserConfig;
-use tracing::{info};
+use tracing::{info, info_span};
 
 pub fn import_filter(
     filter_path: &PathBuf,
@@ -147,6 +147,8 @@ pub fn export_file(
     directory: PathBuf,
     format: &str,
 ) {
+    let export_span = info_span!("export files").entered();
+
     let mut dest_dir = directory.clone();
     if directory.is_relative() {
         if let Ok(abs_path) = directory.canonicalize() {
