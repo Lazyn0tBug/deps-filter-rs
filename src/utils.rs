@@ -29,6 +29,8 @@ pub mod log;
 #[derive(Debug, Error)]
 pub enum DepsUtilsError {
     #[error("Could not read {0}!")]
+    NotFoundError(String),
+    #[error("I/O error!")]
     IoError(#[from] std::io::Error),
     #[error("xml reader error")]
     XmlError(#[from] xml::reader::Error),

@@ -40,7 +40,7 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let pom_files = utils::files::find_pom_files(&input_dir)?;
     info!("find {} pom files.", pom_files.len());
-    let mut all_dependencies =
+    let all_dependencies =
         utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREADS)?;
     info!("parse {} dependencies.", all_dependencies.len());
     // println!("dependencies {:?}", all_dependencies);

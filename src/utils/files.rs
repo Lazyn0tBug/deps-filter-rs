@@ -14,15 +14,15 @@ use std::collections::{HashMap, HashSet};
 use std::error::Error;
 use std::fs::{read_dir, read_to_string, File};
 use std::future::Future;
-use std::io::{BufRead, BufReader};
+use std::io::{self, BufRead, BufReader};
 use std::path::{Components, Path, PathBuf, MAIN_SEPARATOR};
 use std::sync::{Arc, Mutex};
 use std::thread;
 use std::vec::Vec;
 use thiserror::Error;
+use tracing::{error, error_span, info, info_span};
 use walkdir::WalkDir;
 use xml::reader::ParserConfig;
-use tracing::{info, info_span};
 
 pub fn import_filter(
     filter_path: &PathBuf,
@@ -31,39 +31,53 @@ pub fn import_filter(
     let mut dependency_list = Vec::new();
     let mut parse_deps = false;
 
-    if filter_path.exists() && filter_path.is_file() {
-        let filter_content = read_to_string(filter_path)?;
-        for line in filter_content.lines() {
-            if line.starts_with("[") && line.ends_with("]") {
-                parse_deps = line.contains(dependency_type);
-                continue;
-            }
+    let filter_content = match read_to_string(filter_path) {
+        Ok(content) => content,
+        Err(_) => {
+            return Err(DepsUtilsError::NotFoundError(String::from(
+                "filter file not found",
+            )))
+        } //(io::Error::new(io::ErrorKind::NotFound, "filter file not found")))),
+    };
 
-            if parse_deps && !line.trim().is_empty() {
-                dependency_list.extend(line.trim().split(',').map(|dep| dep.trim().to_lowercase()));
-            }
-        }
-    }
+    let mut parse_deps = false;
+    dependency_list.extend(
+        filter_content
+            .lines()
+            .filter(|line| {
+                if line.starts_with("[") && line.ends_with("]") {
+                    parse_deps = line.contains(dependency_type);
+                    false // 跳过标题行
+                } else if parse_deps && !line.trim().is_empty() {
+                    true // 处理依赖项
+                } else {
+                    false // 跳过空行或无关行
+                }
+            })
+            .flat_map(|line| line.trim().split(','))
+            .map(|dep| dep.trim().to_lowercase()),
+    );
+
     info!("dep filter list is \n {:?}", dependency_list);
     Ok(dependency_list)
 }
 
 pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, Box<dyn Error>> {
-    let mut pom_files: Vec<String> = Vec::new();
-    for entry in WalkDir::new(input_directory)
+    let pom_files: Vec<String> = WalkDir::new(input_directory)
         .into_iter()
-        .filter_map(|e| e.ok())
-    {
-        if let Ok(pom_path) = entry.path().canonicalize() {
-            if pom_path.is_file() && is_deps_file(&pom_path) {
-                let pom_file = pom_path.to_string_lossy().to_string();
-                info!("push file {} into list", pom_file);
-                pom_files.push(pom_file);
-            }
-        } else {
-            eprintln!("find an not valid file");
-        }
-    }
+        .filter_map(|entry| {
+            entry
+                .ok()
+                .and_then(|e| e.path().canonicalize().ok())
+                .filter(|pom_path| pom_path.is_file() && is_deps_file(pom_path))
+                .map(|pom_path| {
+                    let pom_file = pom_path.to_string_lossy().to_string();
+                    info!("push file {} into list", pom_file);
+                    pom_file
+                })
+        })
+        .collect();
+
     Ok(pom_files)
 }
 
@@ -148,13 +162,14 @@ pub fn export_file(
     format: &str,
 ) {
     let export_span = info_span!("export files").entered();
+    let _enter = export_span.enter();
 
     let mut dest_dir = directory.clone();
     if directory.is_relative() {
         if let Ok(abs_path) = directory.canonicalize() {
             dest_dir = abs_path;
         } else {
-            println!("Failed to get absolute path for the directory");
+            error!("Failed to get absolute path for the directory");
             return;
         }
     }
@@ -167,7 +182,7 @@ pub fn export_file(
         dir_str, MAIN_SEPARATOR, project_name, format
     );
 
-    println!("export deps filter file {}", dest_filename);
+    info!("export deps filter file {}", dest_filename);
 
     match format {
         "csv" => {}
