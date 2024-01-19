@@ -74,8 +74,6 @@ fn main() -> Result<(), Box<dyn Error>> {
     info!("find {} pom files.", pom_files.len());
     let mut all_dependencies =
         utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREADS)?;
-    all_dependencies.sort();
-    all_dependencies.dedup();
     info!("parse {} dependencies.", all_dependencies.len());
     // println!("dependencies {:?}", all_dependencies);
     let filtered_dependencies = utils::files::filter_dependencies(&all_dependencies, &filter_list);

@@ -27,12 +27,26 @@ pub fn extract_all_dependencies(
     pom_files: Vec<String>,
     currency_mode: CurrencyMode,
 ) -> Result<Vec<Dependency>, DepsUtilsError> {
+    extract_all_dependencies_from_pom(pom_files, currency_mode).map(regular_dependencies)?
+}
+
+fn extract_all_dependencies_from_pom(
+    pom_files: Vec<String>,
+    currency_mode: CurrencyMode,
+) -> Result<Vec<Dependency>, DepsUtilsError> {
     match currency_mode {
         CurrencyMode::THREADS => extract_all_dependencies_by_threads(pom_files),
         CurrencyMode::THREAD_POOL => extract_all_dependencies_by_pool(pom_files),
         // CurrencyMode::FUTURE => task::block_on(extract_all_dependencies_by_future(pom_files).await),
         _ => extract_all_dependencies_by_single(pom_files),
     }
+}
+
+fn regular_dependencies(mut dependencies: Vec<Dependency>) -> Result<Vec<Dependency>, DepsUtilsError>
+{
+    dependencies.sort();
+    dependencies.dedup();
+    Ok(dependencies)
 }
 
 fn extract_all_dependencies_by_single(
