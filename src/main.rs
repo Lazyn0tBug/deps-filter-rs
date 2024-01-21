@@ -10,11 +10,10 @@ use tracing_subscriber::{
 };
 
 use deps_parser::utils;
-use deps_parser::utils::files;
-use deps_parser::utils::log;
-use deps_parser::utils::types::CurrencyMode;
 
-use deps_parser::add;
+use utils::files;
+use utils::log;
+use utils::types::CurrencyMode;
 
 
 fn main() -> Result<(), Box<dyn Error>> {
