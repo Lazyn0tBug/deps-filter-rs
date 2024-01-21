@@ -5,9 +5,8 @@ use tracing_subscriber::{
     fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, FmtSubscriber, Registry,
 };
 
-
 pub fn init_logger() {
-// tracing_subscriber::fmt().with_max_level(Level::INFO).init();
+    // tracing_subscriber::fmt().with_max_level(Level::INFO).init();
     let env_filter = EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new("info"));
     // 设置日志输出格式
     let fmt_layer = fmt::format()
@@ -40,6 +39,4 @@ pub fn init_logger() {
 
     // 将自定义的Subscriber设置为全局默认的Subscriber
     tracing::subscriber::set_global_default(subscriber).expect("setting default subscriber failed");
-
-
 }

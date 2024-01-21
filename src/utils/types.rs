@@ -7,10 +7,10 @@ pub struct Dependency {
 }
 
 impl Dependency {
-    pub fn new() -> Self{
+    pub fn new() -> Self {
         Dependency {
-        group_id : String::new(),
-        artifact_id : String::new(),
+            group_id: String::new(),
+            artifact_id: String::new(),
         }
     }
 

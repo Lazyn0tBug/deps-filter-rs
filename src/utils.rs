@@ -20,11 +20,10 @@ use thiserror::Error;
 use xml::reader::ParserConfig;
 // use crate::utils::types;
 
-pub mod types;
-pub mod xmls;
 pub mod files;
 pub mod log;
-
+pub mod types;
+pub mod xmls;
 
 #[derive(Debug, Error)]
 pub enum DepsUtilsError {
