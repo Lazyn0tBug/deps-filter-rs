@@ -9,10 +9,12 @@ use tracing_subscriber::{
     fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, FmtSubscriber, Registry,
 };
 
-use deps_filter::utils;
-use deps_filter::utils::files;
-use deps_filter::utils::log;
-use deps_filter::utils::types::CurrencyMode;
+use deps_parser::utils;
+use deps_parser::utils::files;
+use deps_parser::utils::log;
+use deps_parser::utils::types::CurrencyMode;
+
+use deps_parser::add;
 
 
 fn main() -> Result<(), Box<dyn Error>> {
