@@ -62,7 +62,7 @@ pub fn import_filter(
     Ok(dependency_list)
 }
 
-pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, Box<dyn Error>> {
+pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, DepsUtilsError> {
     let pom_files: Vec<String> = WalkDir::new(input_directory)
         .into_iter()
         .filter_map(|entry| {
@@ -77,6 +77,11 @@ pub fn find_pom_files(input_directory: &PathBuf) -> Result<Vec<String>, Box<dyn 
                 })
         })
         .collect();
+    info!(
+        "find {} pom files in {}",
+        pom_files.len(),
+        input_directory.display()
+    );
 
     Ok(pom_files)
 }
@@ -110,11 +115,15 @@ pub fn filter_dependencies(
     all_dependencies: &Vec<Dependency>,
     filter_list_vec: &Vec<String>,
 ) -> (Vec<Dependency>, Vec<Dependency>) {
-    let (new_deps, confirmed_deps) = all_dependencies.iter().cloned().partition(|dep| {
-        !filter_list_vec
-            .iter()
-            .any(|filter_dep_str| compare_artifact(&dep.artifact_id, filter_dep_str))
-    });
+    let (new_deps, confirmed_deps): (Vec<_>, Vec<_>) =
+        all_dependencies.iter().cloned().partition(|dep| {
+            !filter_list_vec
+                .iter()
+                .any(|filter_dep_str| compare_artifact(&dep.artifact_id, filter_dep_str))
+        });
+
+    info!("unconfirmed {} dependencies", new_deps.len());
+    info!("unconfirmed {} dependencies", confirmed_deps.len());
 
     (new_deps, confirmed_deps)
 }
@@ -157,9 +166,10 @@ fn compare_artifact(deps: &str, filter: &str) -> bool {
 // }
 
 pub fn export_file(
-    dep_vecs: &(Vec<Dependency>, Vec<Dependency>),
+    all_dependencies: &Vec<Dependency>,
     directory: PathBuf,
     format: &str,
+    filter_list_vec: &Vec<String>,
 ) {
     let export_span = info_span!("export files").entered();
     let _enter = export_span.enter();
@@ -174,6 +184,8 @@ pub fn export_file(
         }
     }
 
+    let filtered_dependencies = filter_dependencies(&all_dependencies, filter_list_vec);
+
     let separator = std::path::MAIN_SEPARATOR;
     let dir_str = dest_dir.to_string_lossy();
     let project_name = dest_dir.file_name().unwrap().to_string_lossy();
@@ -187,10 +199,10 @@ pub fn export_file(
     match format {
         "csv" => {}
         "xlsx" => {
-            export_xlsx_file(dep_vecs, &dest_filename);
+            export_xlsx_file(&filtered_dependencies, &dest_filename);
         }
         _ => {
-            export_xlsx_file(dep_vecs, &dest_filename);
+            export_xlsx_file(&filtered_dependencies, &dest_filename);
         }
     }
 }
@@ -201,11 +213,6 @@ fn export_xlsx_file(
 ) -> Result<(), DepsUtilsError> {
     let (new_dep_vec, confirmed_dep_vec) = dep_vecs;
 
-    // let mut new_dep_data = Vec::new();
-    // let mut confirmed_dep_data = Vec::new();
-    let new_banner = vec!["group_id", "artifact_id", "符合性说明", "检查结果"];
-    let confirmed_banner = vec!["group_id", "artifact_id"];
-
     let mut new_dep_data: Vec<Vec<&str>> = new_dep_vec
         .iter()
         .map(|dep| vec![dep.group_id.as_str(), dep.artifact_id.as_str()])
@@ -214,6 +221,9 @@ fn export_xlsx_file(
         .iter()
         .map(|dep| vec![dep.group_id.as_str(), dep.artifact_id.as_str()])
         .collect();
+
+    let new_banner = vec!["group_id", "artifact_id", "符合性说明", "检查结果"];
+    let confirmed_banner = vec!["group_id", "artifact_id"];
 
     new_dep_data.insert(0, new_banner);
     confirmed_dep_data.insert(0, confirmed_banner);

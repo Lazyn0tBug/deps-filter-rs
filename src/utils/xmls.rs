@@ -20,14 +20,18 @@ use std::vec::Vec;
 use thiserror::Error;
 use xml::reader::ParserConfig;
 // use crate::utils::types;
+use crate::utils::files;
 use crate::utils::types::CurrencyMode;
 use crate::utils::types::Dependency;
 use crate::utils::DepsUtilsError;
 
+use super::files::find_pom_files;
+
 pub fn extract_all_dependencies(
-    pom_files: Vec<String>,
+    input_directory: &PathBuf,
     currency_mode: CurrencyMode,
 ) -> Result<Vec<Dependency>, DepsUtilsError> {
+    let pom_files = find_pom_files(&input_directory)?;
     extract_all_dependencies_from_pom(pom_files, currency_mode).map(regular_dependencies)?
 }
 
@@ -174,7 +178,7 @@ fn extract_dependencies_from_file(file_path: &str) -> Result<Vec<Dependency>, De
         }
     }
 
-    // println!("{:?}", dependencies.len());
+    info!("{:?}", dependencies.len());
 
     Ok(dependencies)
 }

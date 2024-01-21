@@ -9,8 +9,8 @@ use tracing_subscriber::{
     fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, FmtSubscriber, Registry,
 };
 
-use crate::utils::types::CurrencyMode;
 use crate::utils::log;
+use crate::utils::types::CurrencyMode;
 
 // pub mod logger;
 pub mod utils;
@@ -18,41 +18,24 @@ pub mod utils;
 fn main() -> Result<(), Box<dyn Error>> {
     // 设置tracing订阅者
     log::init_logger();
-        // 安裝 color-eyre 的 panic 处理句柄
+    // 安裝 color-eyre 的 panic 处理句柄
 
     let (format, input_dir) = process_arguments();
 
-    // 使用tracing来记录信息
-    info!("Using input directory: {}", input_dir.display());
-    info!("Output format: {}", format);
-
     let filter_path = "filter.ini";
-    let pom_files = utils::files::find_pom_files(&input_dir)?;
-    info!(
-        "find {} pom files in {}",
-        pom_files.len(),
-        input_dir.display()
-    );
-
     let dependency_type = "whitelist";
     let filter_list = utils::files::import_filter(&PathBuf::from(filter_path), &dependency_type)?;
-    info!("find {} deps from {}", filter_list.len(), dependency_type);
+    info!(
+        "find {} confirmed deps from {}",
+        filter_list.len(),
+        dependency_type
+    );
 
-    let pom_files = utils::files::find_pom_files(&input_dir)?;
-    info!("find {} pom files.", pom_files.len());
     let all_dependencies =
-        utils::xmls::extract_all_dependencies(pom_files, CurrencyMode::THREADS)?;
+        utils::xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
     info!("parse {} dependencies.", all_dependencies.len());
-    // println!("dependencies {:?}", all_dependencies);
-    let filtered_dependencies = utils::files::filter_dependencies(&all_dependencies, &filter_list);
-    // println!("confirmed dependencies {:?}", filtered_dependencies.0);
-    // println!("unconfirmed dependencies {:?}", filtered_dependencies.1);
-    utils::files::export_file(&filtered_dependencies, input_dir, "xlsx");
-    // export_xlsx_file(
-    //     &filtered_dependencies,
-    //     "/path/to/export_directory",
-    //     "filtered_dependencies.xlsx",
-    // );
+
+    utils::files::export_file(&all_dependencies, input_dir, format.as_str(), &filter_list);
 
     Ok(())
 }
@@ -86,12 +69,12 @@ fn process_arguments() -> (String, PathBuf) {
             if dir.is_dir() {
                 dir.clone()
             } else {
-                eprintln!("Error: Invalid input directory provided");
+                error!("Error: Invalid input directory provided");
                 std::process::exit(1);
             }
         }
         None => {
-            eprintln!("Input directory not provided");
+            error!("Input directory not provided");
             std::process::exit(1);
         }
     };
@@ -101,15 +84,18 @@ fn process_arguments() -> (String, PathBuf) {
             if f == "xlsx" || f == "csv" {
                 f.to_string()
             } else {
-                eprintln!("Error: Invalid format provided, using default format xlsx");
+                error!("Error: Invalid format provided, using default format xlsx");
                 "xlsx".to_string()
             }
         }
         _ => {
-            eprintln!("Format not provided, using default format");
+            error!("Format not provided, using default format");
             "xlsx".to_string()
         }
     };
+
+    info!("Using input directory: {}", input_dir.display());
+    info!("Output format: {}", format);
 
     (format, input_dir)
 }
