@@ -20,10 +20,11 @@ use std::vec::Vec;
 use thiserror::Error;
 use xml::reader::ParserConfig;
 // use crate::utils::types;
-use crate::utils::files;
-use crate::utils::types::CurrencyMode;
-use crate::utils::types::Dependency;
-use crate::utils::DepsUtilsError;
+use super::files;
+use super::types::CurrencyMode;
+use super::types::Dependency;
+use super::DepsUtilsError;
+// use crate::utils::DepsUtilsError;
 
 use super::files::find_pom_files;
 

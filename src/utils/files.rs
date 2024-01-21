@@ -1,7 +1,7 @@
 #![allow(unused)]
 
-use crate::utils::types::Dependency;
-use crate::utils::DepsUtilsError;
+use super::types::Dependency;
+use super::DepsUtilsError;
 use anyhow::{bail, Context, Result};
 // use async_std::path::Components;
 use async_std::task;
