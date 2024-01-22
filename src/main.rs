@@ -1,20 +1,9 @@
-use clap::builder::ValueParser;
 use clap::{value_parser, Arg, Command};
 use std::error::Error;
-use std::path::{Path, PathBuf};
-use tracing::{dispatcher::set_global_default, error, info, instrument, Level, Subscriber};
-use tracing_appender::{non_blocking, rolling};
-use tracing_error::ErrorLayer;
-use tracing_subscriber::{
-    fmt, layer::SubscriberExt, util::SubscriberInitExt, EnvFilter, FmtSubscriber, Registry,
-};
+use std::path::PathBuf;
+use tracing::{error, info};
 
-use deps_parser::utils;
-
-use utils::files;
-use utils::log;
-use utils::types::CurrencyMode;
-
+use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls};
 
 fn main() -> Result<(), Box<dyn Error>> {
     // 设置tracing订阅者
@@ -25,18 +14,17 @@ fn main() -> Result<(), Box<dyn Error>> {
 
     let filter_path = "filter.ini";
     let dependency_type = "whitelist";
-    let filter_list = utils::files::import_filter(&PathBuf::from(filter_path), &dependency_type)?;
+    let filter_list = files::import_filter(&PathBuf::from(filter_path), &dependency_type)?;
     info!(
         "find {} confirmed deps from {}",
         filter_list.len(),
         dependency_type
     );
 
-    let all_dependencies =
-        utils::xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
+    let all_dependencies = xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
     info!("parse {} dependencies.", all_dependencies.len());
 
-    utils::files::export_file(&all_dependencies, input_dir, format.as_str(), &filter_list);
+    files::export_file(&all_dependencies, input_dir, format.as_str(), &filter_list);
 
     Ok(())
 }

@@ -13,20 +13,25 @@ tokio = { version = "1.26.0", features = ["full"] }
 clap = "4.2.4"
 chrono = "0.4.*"
 color-eyre = "*"
-tracing="0.1"
+tracing = "0.1"
 tracing-appender = "0.2"
 tracing-error = "0.2"
-tracing-subscriber = { version = "0.3.17", features=["json", "env-filter"]}
-walkdir="2.4.0"
-csv="1.3.0"
-xml-rs="0.8.19"
-rust_xlsxwriter="0.60.0"
-smol="1.3.0"
-futures="0.3.30"
-async-std="1.12.0"
-thiserror="1.0.50"
-anyhow="1.0.75"
+tracing-subscriber = { version = "0.3.17", features = ["json", "env-filter"] }
+walkdir = "2.4.0"
+csv = "1.3.0"
+xml-rs = "0.8.19"
+rust_xlsxwriter = "0.60.0"
+smol = "1.3.0"
+futures = "0.3.30"
+async-std = "1.12.0"
+thiserror = "1.0.50"
+anyhow = "1.0.75"
 
 [lib]
-name="deps_parser"
-crate-type=["dylib"]
+name = "deps_parser"
+crate-type = ["dylib"]
+
+[profile.release]
+strip = "none"
+lto = true
+opt-level = 3
