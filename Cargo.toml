@@ -26,7 +26,9 @@ futures="0.3.30"
 async-std="1.12.0"
 thiserror="1.0.50"
 anyhow="1.0.75"
-deps_parser = {path="./deps_parser"}
+libDepParser4rs = {path="./libDepParser4rs"}
 
 [profile.release]
-strip="debuginfo"
+strip="none"
+lto=true
+opt-level=3
