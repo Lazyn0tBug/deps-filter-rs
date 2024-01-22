@@ -15,7 +15,11 @@ fn main() -> Result<(), Box<dyn Error>> {
     let filter_path = "filter.ini";
     let dependency_type = "whitelist";
     let filter_list = files::import_filter(&PathBuf::from(filter_path), &dependency_type)?;
-    info!("find {} confirmed deps from {}", filter_list.len(), dependency_type);
+    info!(
+        "find {} confirmed deps from {}",
+        filter_list.len(),
+        dependency_type
+    );
 
     let all_dependencies = xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
     info!("parse {} dependencies.", all_dependencies.len());
