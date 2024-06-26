@@ -13,18 +13,28 @@ fn main() -> Result<(), Box<dyn Error>> {
     let (format, input_dir) = process_arguments();
 
     let filter_path = "filter.ini";
-    let dependency_type = "whitelist";
-    let filter_list = files::import_filter(&PathBuf::from(filter_path), &dependency_type)?;
+    let white_filter_list = files::import_filter(&PathBuf::from(filter_path), "whitelist")?;
+    let black_filter_list = files::import_filter(&PathBuf::from(filter_path), "blacklist")?;
+
     info!(
-        "find {} confirmed deps from {}",
-        filter_list.len(),
-        dependency_type
+        "find {} confirmed deps from whitelist",
+        white_filter_list.len()
+    );
+    info!(
+        "find {} rejected deps from blacklist",
+        black_filter_list.len(),
     );
 
     let all_dependencies = xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
     info!("parse {} dependencies.", all_dependencies.len());
 
-    files::export_file(&all_dependencies, input_dir, format.as_str(), &filter_list);
+    files::export_file(
+        &all_dependencies,
+        input_dir,
+        format.as_str(),
+        &white_filter_list,
+        &black_filter_list
+    );
 
     Ok(())
 }
