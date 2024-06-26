@@ -4,97 +4,93 @@ use std::path::PathBuf;
 use tracing::{error, info};
 
 use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls};
+use eframe::egui;
+use egui::{CentralPanel, Context, Window};
 
-fn main() -> Result<(), Box<dyn Error>> {
-    // 设置tracing订阅者
-    log::init_logger();
-    // 安裝 color-eyre 的 panic 处理句柄
-
-    let (format, input_dir) = process_arguments();
-
-    let filter_path = "filter.ini";
-    let white_filter_list = files::import_filter(&PathBuf::from(filter_path), "whitelist")?;
-    let black_filter_list = files::import_filter(&PathBuf::from(filter_path), "blacklist")?;
-
-    info!(
-        "find {} confirmed deps from whitelist",
-        white_filter_list.len()
-    );
-    info!(
-        "find {} rejected deps from blacklist",
-        black_filter_list.len(),
-    );
-
-    let all_dependencies = xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
-    info!("parse {} dependencies.", all_dependencies.len());
-
-    files::export_file(
-        &all_dependencies,
-        input_dir,
-        format.as_str(),
-        &white_filter_list,
-        &black_filter_list
-    );
-
-    Ok(())
+struct App {
+    format: String,
+    input_dir: String,
+    filter_path: String,
 }
 
-fn process_arguments() -> (String, PathBuf) {
-    let matches = Command::new("Dependency Filter")
-        .version("0.01")
-        .author("zombo, fuzombo@hotmail.com")
-        .about("Filters dependencies based on a list")
-        .arg(
-            Arg::new("input_dir")
-                .short('i')
-                .long("input")
-                .value_parser(value_parser!(PathBuf))
-                .value_name("INPUT_DIR")
-                .help("Sets the input directory where pom files are located")
-                .required(true),
-        )
-        .arg(
-            Arg::new("format")
-                .short('f')
-                .long("format")
-                .value_parser(value_parser!(String))
-                .value_name("FORMAT")
-                .default_value("xlsx"),
-        )
-        .get_matches();
+impl App {
+    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+        Self {
+            format: "xlsx".to_string(),
+            input_dir: ".".to_string(),
+            filter_path: "filter.ini".to_string(),
+        }
+    }
+}
 
-    let input_dir = match matches.get_one::<PathBuf>("input_dir") {
-        Some(dir) => {
-            if dir.is_dir() {
-                dir.clone()
-            } else {
-                error!("Error: Invalid input directory provided");
-                std::process::exit(1);
+impl eframe::App for App {
+    fn update(&mut self, ctx: &Context, frame: &mut eframe::Frame) {
+        CentralPanel::default().show(ctx, |ui| {
+                // ui.label("Format:");
+                // ui.text_edit_singleline(&mut self.format);
+                // ui.label("Filter Path:");
+                // ui.text_edit_singleline(&mut self.filter_path);
+
+                ui.horizontal(|ui| {
+                    if ui.button("Select Dependencies Directory").clicked() {
+                        if let Some(path) = rfd::FileDialog::new().pick_folder() {
+                            self.input_dir = path.to_string_lossy().to_string();
+                        }
+                    }
+                    ui.label(&self.input_dir);
+                });
+
+            if ui.button("parse dependencies").clicked() {
+                if let Err(e) = self.process() {
+                    eprintln!("Error processing: {}", e);
+                }
             }
-        }
-        None => {
-            error!("Input directory not provided");
-            std::process::exit(1);
-        }
-    };
+        });
+    }
+}
 
-    let format = match matches.get_one::<String>("format") {
-        Some(f) => {
-            if f == "xlsx" || f == "csv" {
-                f.to_string()
-            } else {
-                error!("Error: Invalid format provided, using default format xlsx");
-                "xlsx".to_string()
-            }
-        }
-        _ => {
-            error!("Format not provided, using default format");
-            "xlsx".to_string()
-        }
-    };
+impl App {
+    fn process(&mut self) -> Result<(), Box<dyn Error>> {
+        // 设置tracing订阅者
+        log::init_logger();
+        // 安裝 color-eyre 的 panic 处理句柄
 
-    info!("Using input directory: {}", input_dir.display());
-    info!("Output format: {}", format);
+        let input_dir = PathBuf::from(&self.input_dir);
+        let format = self.format.clone();
 
-    (format, input_dir)
+        let filter_path = "filter.ini";
+        let white_filter_list = files::import_filter(&PathBuf::from(filter_path), "whitelist")?;
+        let black_filter_list = files::import_filter(&PathBuf::from(filter_path), "blacklist")?;
+
+        info!(
+            "find {} confirmed deps from whitelist",
+            white_filter_list.len()
+        );
+        info!(
+            "find {} rejected deps from blacklist",
+            black_filter_list.len()
+        );
+
+        let all_dependencies = xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
+        info!("parse {} dependencies.", all_dependencies.len());
+
+        files::export_file(
+            &all_dependencies,
+            input_dir,
+            format.as_str(),
+            &white_filter_list,
+            &black_filter_list,
+        );
+
+        Ok(())
+    }
+}
+
+fn main() -> Result<(), eframe::Error> {
+    let options = eframe::NativeOptions::default();
+    eframe::run_native(
+        "Dependency Processor",
+        options,
+        Box::new(|cc| Box::new(App::new(cc))),
+    )
 }
