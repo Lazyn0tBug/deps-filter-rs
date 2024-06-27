@@ -3,7 +3,7 @@ use std::error::Error;
 use std::path::PathBuf;
 use tracing::{error, info};
 
-use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls};
+use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls, filter};
 
 fn main() -> Result<(), Box<dyn Error>> {
     // 设置tracing订阅者
@@ -11,30 +11,16 @@ fn main() -> Result<(), Box<dyn Error>> {
     // 安裝 color-eyre 的 panic 处理句柄
 
     let (format, input_dir) = process_arguments();
+    let input_dir_str = input_dir.to_str().unwrap();
 
     let filter_path = "filter.ini";
-    let white_filter_list = files::import_filter(&PathBuf::from(filter_path), "whitelist")?;
-    let black_filter_list = files::import_filter(&PathBuf::from(filter_path), "blacklist")?;
+    if let Err(err) = filter::process_dependencies(input_dir_str, &format.as_str(), filter_path) {
+        error!("Error processing: {}", err);
+    }
 
-    info!(
-        "find {} confirmed deps from whitelist",
-        white_filter_list.len()
-    );
-    info!(
-        "find {} rejected deps from blacklist",
-        black_filter_list.len(),
-    );
-
-    let all_dependencies = xmls::extract_all_dependencies(&input_dir, CurrencyMode::THREADS)?;
-    info!("parse {} dependencies.", all_dependencies.len());
-
-    files::export_file(
-        &all_dependencies,
-        input_dir,
-        format.as_str(),
-        &white_filter_list,
-        &black_filter_list
-    );
+    if let Err(err) = files::open_exported_file_with_api(input_dir_str) {
+        error!("Error opening file: {}", err);
+    }
 
     Ok(())
 }
