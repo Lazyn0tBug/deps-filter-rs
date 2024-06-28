@@ -3,7 +3,7 @@ use std::error::Error;
 use std::path::PathBuf;
 use tracing::{error, info};
 
-use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls, filter};
+use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls, filter, wincall};
 
 fn main() -> Result<(), Box<dyn Error>> {
     // 设置tracing订阅者
@@ -18,7 +18,7 @@ fn main() -> Result<(), Box<dyn Error>> {
         error!("Error processing: {}", err);
     }
 
-    if let Err(err) = files::open_exported_file_with_api(input_dir_str) {
+    if let Err(err) = wincall::open_exported_file_with_api(input_dir_str) {
         error!("Error opening file: {}", err);
     }
 
@@ -27,13 +27,13 @@ fn main() -> Result<(), Box<dyn Error>> {
 
 fn process_arguments() -> (String, PathBuf) {
     let matches = Command::new("Dependency Filter")
-        .version("0.01")
+        .version("0.60")
         .author("zombo, fuzombo@hotmail.com")
         .about("Filters dependencies based on a list")
         .arg(
             Arg::new("input_dir")
                 .short('i')
-                .long("input")
+                .long("input_dir")
                 .value_parser(value_parser!(PathBuf))
                 .value_name("INPUT_DIR")
                 .help("Sets the input directory where pom files are located")
