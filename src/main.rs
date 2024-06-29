@@ -3,29 +3,34 @@ use std::error::Error;
 use std::path::PathBuf;
 use tracing::{error, info};
 
-use deps_parser::utils::{self, files, log, types::CurrencyMode, xmls, filter, wincall};
+use deps_parser::utils::{filter, log, types::CurrencyMode, wincall};
 
-fn main() -> Result<(), Box<dyn Error>> {
+#[tokio::main]
+async fn main() -> Result<(), Box<dyn Error>> {
     // 设置tracing订阅者
     log::init_logger();
     // 安裝 color-eyre 的 panic 处理句柄
 
-    let (format, input_dir) = process_arguments();
+    let (format, input_dir, policy, is_open) = process_arguments();
     let input_dir_str = input_dir.to_str().unwrap();
 
     let filter_path = "filter.ini";
-    if let Err(err) = filter::process_dependencies(input_dir_str, &format.as_str(), filter_path) {
+    if let Err(err) =
+        filter::process_dependencies(input_dir_str, format.as_str(), filter_path, policy)
+    {
         error!("Error processing: {}", err);
     }
 
-    if let Err(err) = wincall::open_exported_file_with_api(input_dir_str) {
-        error!("Error opening file: {}", err);
+    if is_open {
+        if let Err(err) = wincall::open_exported_file_with_api(input_dir_str) {
+            error!("Error opening file: {}", err);
+        }
     }
 
     Ok(())
 }
 
-fn process_arguments() -> (String, PathBuf) {
+fn process_arguments() -> (String, PathBuf, CurrencyMode, bool) {
     let matches = Command::new("Dependency Filter")
         .version("0.60")
         .author("zombo, fuzombo@hotmail.com")
@@ -37,6 +42,7 @@ fn process_arguments() -> (String, PathBuf) {
                 .value_parser(value_parser!(PathBuf))
                 .value_name("INPUT_DIR")
                 .help("Sets the input directory where pom files are located")
+                .default_value(".")
                 .required(true),
         )
         .arg(
@@ -45,7 +51,35 @@ fn process_arguments() -> (String, PathBuf) {
                 .long("format")
                 .value_parser(value_parser!(String))
                 .value_name("FORMAT")
+                .help("Sets the format of the output file")
                 .default_value("xlsx"),
+        )
+        .arg(
+            Arg::new("policy")
+                .short('p')
+                .long("policy")
+                .value_parser([
+                    "single",
+                    "threads",
+                    "scope",
+                    "crossbeam",
+                    "pool",
+                    "rayon",
+                    "future",
+                    "coro",
+                ])
+                .value_name("POLICY")
+                .help("Sets the policy for dependency extraction")
+                .default_value("scope"),
+        )
+        .arg(
+            Arg::new("is_open")
+                .short('o')
+                .long("is_open")
+                .value_parser(["0", "1"])
+                .value_name("IS_OPEN")
+                .help("whether open the output file when complete")
+                .default_value("0"),
         )
         .get_matches();
 
@@ -79,8 +113,29 @@ fn process_arguments() -> (String, PathBuf) {
         }
     };
 
+    let policy = match matches.get_one::<String>("policy").map(|s| s.as_str()) {
+        Some("single") => CurrencyMode::Single,
+        Some("threads") => CurrencyMode::Threads,
+        Some("scope") => CurrencyMode::ThreadsScope,
+        Some("crossbeam") => CurrencyMode::ThreadsCrossbeam,
+        Some("pool") => CurrencyMode::ThreadPool,
+        Some("rayon") => CurrencyMode::Rayon,
+        Some("future") => CurrencyMode::Future,
+        Some("coro") => CurrencyMode::Coro,
+        _ => {
+            error!("Error: Invalid policy provided");
+            std::process::exit(1);
+        }
+    };
+
+    let is_open = match matches.get_one::<String>("is_open").map(|s| s.as_str()) {
+        Some("1") => true,
+        Some("0") => false,
+        _ => false,
+    };
+
     info!("Using input directory: {}", input_dir.display());
     info!("Output format: {}", format);
 
-    (format, input_dir)
+    (format, input_dir, policy, is_open)
 }
