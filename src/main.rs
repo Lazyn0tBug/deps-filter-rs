@@ -11,13 +11,17 @@ async fn main() -> Result<(), Box<dyn Error>> {
     log::init_logger();
     // 安裝 color-eyre 的 panic 处理句柄
 
-    let (format, input_dir, policy, is_open) = process_arguments();
+    let (format, ipc, input_dir, policy, is_open) = process_arguments();
     let input_dir_str = input_dir.to_str().unwrap();
 
     let filter_path = "filter.ini";
-    if let Err(err) =
-        filter::process_dependencies(input_dir_str, format.as_str(), filter_path, policy)
-    {
+    if let Err(err) = filter::process_dependencies(
+        input_dir_str,
+        format.as_str(),
+        filter_path,
+        policy,
+        ipc.as_str(),
+    ) {
         error!("Error processing: {}", err);
     }
 
@@ -30,7 +34,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn process_arguments() -> (String, PathBuf, CurrencyMode, bool) {
+fn process_arguments() -> (String, String, PathBuf, CurrencyMode, bool) {
     let matches = Command::new("Dependency Filter")
         .version("0.60")
         .author("zombo, fuzombo@hotmail.com")
@@ -53,6 +57,15 @@ fn process_arguments() -> (String, PathBuf, CurrencyMode, bool) {
                 .value_name("FORMAT")
                 .help("Sets the format of the output file")
                 .default_value("xlsx"),
+        )
+        .arg(
+            Arg::new("ipc")
+                .short('c')
+                .long("ipc")
+                .value_parser(value_parser!(String))
+                .value_name("IPC")
+                .help("Sets the mechanism of ipc")
+                .default_value("zmq"),
         )
         .arg(
             Arg::new("policy")
@@ -84,32 +97,28 @@ fn process_arguments() -> (String, PathBuf, CurrencyMode, bool) {
         .get_matches();
 
     let input_dir = match matches.get_one::<PathBuf>("input_dir") {
-        Some(dir) => {
-            if dir.is_dir() {
-                dir.clone()
-            } else {
-                error!("Error: Invalid input directory provided");
-                std::process::exit(1);
-            }
-        }
-        None => {
-            error!("Input directory not provided");
+        Some(dir) if dir.is_dir() => dir.clone(),
+        _ => {
+            error!("Error: Invalid input directory provided");
             std::process::exit(1);
         }
     };
 
     let format = match matches.get_one::<String>("format") {
-        Some(f) => {
-            if f == "xlsx" || f == "csv" {
-                f.to_string()
-            } else {
-                error!("Error: Invalid format provided, using default format xlsx");
-                "xlsx".to_string()
-            }
-        }
+        Some(f) if f == "xlsx" || f == "csv" => f.to_string(),
         _ => {
-            error!("Format not provided, using default format");
+            error!(
+                "Error: Invalid format provided or format not provided, using default format xlsx"
+            );
             "xlsx".to_string()
+        }
+    };
+
+    let ipc = match matches.get_one::<String>("ipc") {
+        Some(f) if f == "zmq" || f == "rest" => f.to_string(),
+        _ => {
+            error!("Error: Invalid ipc mechanism, using default mechanism zmq");
+            "zmq".to_string()
         }
     };
 
@@ -137,5 +146,5 @@ fn process_arguments() -> (String, PathBuf, CurrencyMode, bool) {
     info!("Using input directory: {}", input_dir.display());
     info!("Output format: {}", format);
 
-    (format, input_dir, policy, is_open)
+    (format, ipc, input_dir, policy, is_open)
 }
