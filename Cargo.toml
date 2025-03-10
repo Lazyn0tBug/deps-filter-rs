@@ -27,6 +27,7 @@ async-std = "1.12.0"
 thiserror = "1.0.50"
 anyhow = "1.0.75"
 libDepParser4rs = { path = "./libDepParser4rs" }
+cargo-watch = "8.5.3"
 
 [profile.release]
 strip = "none"

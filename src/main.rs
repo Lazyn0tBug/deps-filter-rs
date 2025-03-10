@@ -1,15 +1,18 @@
 use clap::{value_parser, Arg, Command};
+use color_eyre::Result;
+
 use std::error::Error;
 use std::path::PathBuf;
-use tracing::{error, info};
+use tracing::{error, info, warn};
 
-use deps_parser::utils::{filter, log, types::CurrencyMode, wincall};
+use deps_parser::utils::{filter, log, types::ConcurrencyMode, wincall};
 
 #[tokio::main]
 async fn main() -> Result<(), Box<dyn Error>> {
+    // 安裝 color-eyre 的 panic 处理句柄
+    color_eyre::install()?;
     // 设置tracing订阅者
     log::init_logger();
-    // 安裝 color-eyre 的 panic 处理句柄
 
     let (format, ipc, input_dir, policy, is_open) = process_arguments();
     let input_dir_str = input_dir.to_str().unwrap();
@@ -34,9 +37,9 @@ async fn main() -> Result<(), Box<dyn Error>> {
     Ok(())
 }
 
-fn process_arguments() -> (String, String, PathBuf, CurrencyMode, bool) {
+fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
     let matches = Command::new("Dependency Filter")
-        .version("0.60")
+        .version("0.85")
         .author("zombo, fuzombo@hotmail.com")
         .about("Filters dependencies based on a list")
         .arg(
@@ -64,8 +67,8 @@ fn process_arguments() -> (String, String, PathBuf, CurrencyMode, bool) {
                 .long("ipc")
                 .value_parser(value_parser!(String))
                 .value_name("IPC")
-                .help("Sets the mechanism of ipc")
-                .default_value("zmq"),
+                .help("Sets the mechanism of ipc[rest, zmq]")
+                .default_value("rest"),
         )
         .arg(
             Arg::new("policy")
@@ -123,14 +126,14 @@ fn process_arguments() -> (String, String, PathBuf, CurrencyMode, bool) {
     };
 
     let policy = match matches.get_one::<String>("policy").map(|s| s.as_str()) {
-        Some("single") => CurrencyMode::Single,
-        Some("threads") => CurrencyMode::Threads,
-        Some("scope") => CurrencyMode::ThreadsScope,
-        Some("crossbeam") => CurrencyMode::ThreadsCrossbeam,
-        Some("pool") => CurrencyMode::ThreadPool,
-        Some("rayon") => CurrencyMode::Rayon,
-        Some("future") => CurrencyMode::Future,
-        Some("coro") => CurrencyMode::Coro,
+        Some("single") => ConcurrencyMode::Single,
+        Some("threads") => ConcurrencyMode::Threads,
+        Some("scope") => ConcurrencyMode::ThreadsScope,
+        Some("crossbeam") => ConcurrencyMode::ThreadsCrossbeam,
+        Some("pool") => ConcurrencyMode::ThreadPool,
+        Some("rayon") => ConcurrencyMode::Rayon,
+        Some("future") => ConcurrencyMode::Future,
+        Some("coro") => ConcurrencyMode::Coro,
         _ => {
             error!("Error: Invalid policy provided");
             std::process::exit(1);
