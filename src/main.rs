@@ -39,7 +39,7 @@ async fn main() -> Result<(), Box<dyn Error>> {
 
 fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
     let matches = Command::new("Dependency Filter")
-        .version("0.85")
+        .version("0.88")
         .author("zombo, fuzombo@hotmail.com")
         .about("Filters dependencies based on a list")
         .arg(
@@ -67,7 +67,7 @@ fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
                 .long("ipc")
                 .value_parser(value_parser!(String))
                 .value_name("IPC")
-                .help("Sets the mechanism of ipc[rest, zmq]")
+                .help("Sets the mechanism of ipc[rest]")
                 .default_value("rest"),
         )
         .arg(
@@ -118,10 +118,10 @@ fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
     };
 
     let ipc = match matches.get_one::<String>("ipc") {
-        Some(f) if f == "zmq" || f == "rest" => f.to_string(),
+        Some(f) if f == "rest" => f.to_string(),
         _ => {
-            error!("Error: Invalid ipc mechanism, using default mechanism zmq");
-            "zmq".to_string()
+            error!("Error: Invalid ipc mechanism, using default mechanism rest");
+            "rest".to_string()
         }
     };
 
