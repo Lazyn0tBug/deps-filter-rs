@@ -1,7 +1,10 @@
 [package]
 name = "parser"
-version = "0.8.8"
+version = "0.8.9"
 edition = "2021"
+
+[workspace]
+members = ["libDepParser4rs"]
 
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
