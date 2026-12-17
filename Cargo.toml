@@ -17,9 +17,9 @@ resolver = "3"
 # The binary itself only needs the argument parser, the panic handler and the
 # tracing macros. Everything else belongs to the `deps_parser` library, which
 # is a path dependency below.
-clap = "4.2.4"
-color-eyre = "0.6.3"
-tracing = "0.1"
+clap = "4.6.10"
+color-eyre = "0.6.5"
+tracing = "0.1.45"
 
 # The library's package is named `libDepParser4rs`, but its crate is
 # `deps_parser` (see `[lib]` in the submodule's manifest). The dependency is
