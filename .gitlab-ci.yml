@@ -35,3 +35,12 @@ test:
   stage: test
   script:
     - cargo test --workspace --all-targets
+
+# The project declares its minimum supported Rust version as `rust-version` in
+# Cargo.toml. This job builds with exactly that version, so a dependency that
+# raises the requirement is caught here rather than by a user.
+msrv:
+  image: rust:1.85
+  stage: test
+  script:
+    - cargo check --workspace --all-targets
