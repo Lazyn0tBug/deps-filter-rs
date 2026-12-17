@@ -1,0 +1,17 @@
+# Rust build artifacts — thousands of generated files, none are source
+target/**
+**/target/**
+
+# Vendored / generated dependency trees
+vendor/**
+node_modules/**
+
+# Runtime logs and scratch output
+logs/**
+*.log
+*.log.*
+*.swp
+_.swp
+
+# Abandoned scratch dir (contains only a Cargo.lock)
+deps_parser/**

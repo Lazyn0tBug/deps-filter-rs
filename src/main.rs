@@ -1,42 +1,78 @@
-use clap::{value_parser, Arg, Command};
+// Clippy lints are treated as errors. Run `cargo clippy --workspace --all-targets`
+// to see them; `cargo build` is unaffected.
+#![deny(clippy::all)]
+
+use clap::{Arg, Command, value_parser};
 use color_eyre::Result;
 
 use std::error::Error;
 use std::path::PathBuf;
-use tracing::{error, info, warn};
+use tracing::{error, info};
 
-use deps_parser::utils::{filter, log, types::ConcurrencyMode, wincall};
+use deps_parser::utils::{filter, log, path, types::ConcurrencyMode, wincall};
 
-#[tokio::main]
-async fn main() -> Result<(), Box<dyn Error>> {
+fn main() -> Result<(), Box<dyn Error>> {
     // 安裝 color-eyre 的 panic 处理句柄
     color_eyre::install()?;
     // 设置tracing订阅者
     log::init_logger();
 
     let (format, ipc, input_dir, policy, is_open) = process_arguments();
-    let input_dir_str = input_dir.to_str().unwrap();
+    // `to_str().unwrap()` panicked on paths that are not valid UTF-8.
+    let input_dir_str = input_dir.to_string_lossy().to_string();
+
+    info!(
+        "starting the dependency filter: input_dir='{}', format='{}', policy='{:?}', ipc='{}'",
+        path::display(&input_dir),
+        format,
+        policy,
+        ipc
+    );
 
     let filter_path = "filter.ini";
+    // Failures are propagated so the process exits with a non-zero status.
+    // Logging the error and returning Ok made a failed run indistinguishable
+    // from a successful one.
     if let Err(err) = filter::process_dependencies(
-        input_dir_str,
+        &input_dir_str,
         format.as_str(),
         filter_path,
         policy,
         ipc.as_str(),
     ) {
-        error!("Error processing: {}", err);
+        error!(
+            "the dependency filter failed for input directory '{}': {}. \
+             No report was produced.",
+            input_dir_str, err
+        );
+        return Err(err);
     }
 
+    info!("the dependency filter finished successfully");
+
     if is_open {
-        if let Err(err) = wincall::open_exported_file_with_api(input_dir_str) {
-            error!("Error opening file: {}", err);
+        if let Err(err) = wincall::open_exported_file_with_api(&input_dir_str) {
+            error!(
+                "could not open the exported report in '{}': {}. \
+                 The report was written, but it was not opened.",
+                input_dir_str, err
+            );
+            return Err(err);
         }
+        info!("opened the exported report");
     }
 
     Ok(())
 }
 
+// This function is intentionally synchronous.
+//
+// It used to be an `async fn` behind `#[tokio::main]`, but nothing in it
+// awaits. The runtime mattered because the IPC client is a *blocking*
+// `reqwest` client: building one inside a Tokio runtime drops a nested
+// runtime, which Tokio rejects with "Cannot drop a runtime in a context where
+// blocking is not allowed" — the process panicked on every run. The `Future`
+// concurrency policy now creates its own runtime locally.
 fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
     let matches = Command::new("Dependency Filter")
         .version("0.88")
@@ -101,26 +137,39 @@ fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
 
     let input_dir = match matches.get_one::<PathBuf>("input_dir") {
         Some(dir) if dir.is_dir() => dir.clone(),
-        _ => {
-            error!("Error: Invalid input directory provided");
+        Some(dir) => {
+            error!(
+                "the input directory '{}' does not exist or is not a directory",
+                dir.display()
+            );
+            std::process::exit(1);
+        }
+        None => {
+            error!("no input directory was provided");
             std::process::exit(1);
         }
     };
 
     let format = match matches.get_one::<String>("format") {
         Some(f) if f == "xlsx" || f == "csv" => f.to_string(),
-        _ => {
-            error!(
-                "Error: Invalid format provided or format not provided, using default format xlsx"
-            );
+        Some(f) => {
+            error!("unsupported output format '{}', falling back to 'xlsx'", f);
+            "xlsx".to_string()
+        }
+        None => {
+            error!("no output format was provided, falling back to 'xlsx'");
             "xlsx".to_string()
         }
     };
 
     let ipc = match matches.get_one::<String>("ipc") {
         Some(f) if f == "rest" => f.to_string(),
-        _ => {
-            error!("Error: Invalid ipc mechanism, using default mechanism rest");
+        Some(f) => {
+            error!("unknown IPC mechanism '{}', falling back to 'rest'", f);
+            "rest".to_string()
+        }
+        None => {
+            error!("no IPC mechanism was provided, falling back to 'rest'");
             "rest".to_string()
         }
     };
@@ -134,8 +183,16 @@ fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
         Some("rayon") => ConcurrencyMode::Rayon,
         Some("future") => ConcurrencyMode::Future,
         Some("coro") => ConcurrencyMode::Coro,
-        _ => {
-            error!("Error: Invalid policy provided");
+        Some(other) => {
+            error!(
+                "unknown concurrency policy '{}'; supported values are \
+                 single, threads, scope, crossbeam, pool, rayon, future, coro",
+                other
+            );
+            std::process::exit(1);
+        }
+        None => {
+            error!("no concurrency policy was provided");
             std::process::exit(1);
         }
     };
@@ -143,11 +200,15 @@ fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
     let is_open = match matches.get_one::<String>("is_open").map(|s| s.as_str()) {
         Some("1") => true,
         Some("0") => false,
-        _ => false,
+        Some(other) => {
+            error!(
+                "invalid value '{}' for --is_open, expected '0' or '1'; treating it as '0'",
+                other
+            );
+            false
+        }
+        None => false,
     };
-
-    info!("Using input directory: {}", input_dir.display());
-    info!("Output format: {}", format);
 
     (format, ipc, input_dir, policy, is_open)
 }

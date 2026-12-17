@@ -1,0 +1,37 @@
+stages:
+  - lint
+  - test
+
+variables:
+  # The libDepParser4rs workspace member is a git submodule.
+  GIT_SUBMODULE_STRATEGY: recursive
+  CARGO_TERM_COLOR: always
+
+.rust:
+  image: rust:latest
+  cache:
+    key: "$CI_PROJECT_ID_SLUG-cargo-$CI_COMMIT_REF_SLUG"
+    paths:
+      - .cargo/registry
+      - target/
+
+rustfmt:
+  extends: .rust
+  stage: lint
+  script:
+    - cargo fmt --all -- --check
+
+clippy:
+  extends: .rust
+  stage: lint
+  script:
+    # `-D warnings` promotes every warning to an error, including the
+    # `unused_must_use` warnings that the old blanket `#[allow(unused)]`
+    # attributes used to hide.
+    - cargo clippy --workspace --all-targets -- -D warnings
+
+test:
+  extends: .rust
+  stage: test
+  script:
+    - cargo test --workspace --all-targets
