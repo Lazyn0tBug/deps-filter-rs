@@ -1,0 +1,53 @@
+[package]
+name = "libDepParser4rs"
+version = "0.9.8"
+edition = "2024"
+# The minimum supported Rust version. Edition 2024 requires 1.85.
+rust-version = "1.85"
+# See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
+
+[lib]
+name = "deps_parser"
+crate-type = ["rlib"]
+
+[dependencies]
+anyhow = "1.0.105"
+crossbeam = "0.8.5"
+csv = "1.4.0"
+futures = "0.3.34"
+rayon = "1.12.0"
+reqwest = { version = "0.13.5", features = ["blocking", "json"] }
+rust_xlsxwriter = "0.71.0"
+serde_json = "1.0.157"
+smol = "2.0.2"
+thiserror = "2.0.21"
+tokio = { version = "1.54.2", features = ["full"] }
+tracing = "0.1.45"
+tracing-appender = "0.2.6"
+tracing-error = "0.2.1"
+tracing-subscriber = { version = "0.3.24", features = ["json", "env-filter"] }
+walkdir = "2.5.1"
+xml-rs = "0.8.29"
+
+# Path, file and directory handling. These libraries cover the differences
+# between Windows and Unix so that the rest of the crate can stay platform
+# agnostic:
+#   dunce             - absolute paths without the Windows "\\?\" verbatim prefix
+#   path-clean        - lexical removal of "." and ".." segments
+#   pathdiff          - relative paths, for readable log messages
+#   sanitize-filename - file names that are valid on every supported platform
+dunce = "1.0.5"
+path-clean = "1.0.1"
+pathdiff = "0.2.3"
+sanitize-filename = "0.6.0"
+# Directory removal that copes with read-only files, which Windows refuses to
+# delete.
+fs_extra = "1.3.0"
+
+[dependencies.windows]
+version = "0.62"
+features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging", "Win32_System_Com", "Win32_System_Ole", "Win32_System_Variant", "Win32_UI_Shell"]
+
+[dev-dependencies]
+# Reads the generated workbook back in the report tests.
+calamine = "0.35.0"

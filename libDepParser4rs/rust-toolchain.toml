@@ -1,0 +1,7 @@
+# The toolchain this crate is developed and tested with when it is built
+# standalone. When it is built as a member of the parent workspace, the
+# parent's rust-toolchain.toml applies.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
