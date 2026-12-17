@@ -14,28 +14,17 @@ resolver = "3"
 # See more keys and their definitions at https://doc.rust-lang.org/cargo/reference/manifest.html
 
 [dependencies]
-rayon = "1.8.0"
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
-tokio = { version = "1.26.0", features = ["full"] }
+# The binary itself only needs the argument parser, the panic handler and the
+# tracing macros. Everything else belongs to the `deps_parser` library, which
+# is a path dependency below.
 clap = "4.2.4"
-chrono = "0.4.*"
-color-eyre = "*"
+color-eyre = "0.6.3"
 tracing = "0.1"
-tracing-appender = "0.2"
-tracing-error = "0.2"
-tracing-subscriber = { version = "0.3.17", features = ["json", "env-filter"] }
-walkdir = "2.4.0"
-csv = "1.3.0"
-xml-rs = "0.8.19"
-rust_xlsxwriter = "0.60.0"
-smol = "1.3.0"
-futures = "0.3.30"
-async-std = "1.12.0"
-thiserror = "1.0.50"
-anyhow = "1.0.75"
-libDepParser4rs = { path = "./libDepParser4rs" }
-cargo-watch = "8.5.3"
+
+# The library's package is named `libDepParser4rs`, but its crate is
+# `deps_parser` (see `[lib]` in the submodule's manifest). The dependency is
+# renamed explicitly, so that the `use` statements and the manifest agree.
+deps_parser = { path = "./libDepParser4rs", package = "libDepParser4rs" }
 
 [profile.release]
 strip = "none"
