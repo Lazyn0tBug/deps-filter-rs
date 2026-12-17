@@ -120,6 +120,63 @@ covered by libraries rather than by hand.
 **Test coverage: 38 tests** (20 unit, 12 filter, 6 parser) — 11 of the unit
 tests cover the new semantic functions.
 
+### Rust toolchain and crate updates
+
+The project was already on edition 2024; what was missing was a declared
+toolchain, a declared minimum version, and current dependencies.
+
+**Toolchain**
+
+- `rust-toolchain.toml` pins the toolchain and its `rustfmt`/`clippy`
+  components, so everyone builds with the same tooling.
+- `rust-version = "1.85"` declares the minimum supported Rust version in both
+  manifests. Edition 2024 requires it, and it is the floor for the features
+  used (`LazyLock` 1.80, `#[expect]` 1.81).
+- The workspace resolver is stated explicitly as `"3"`.
+- CI gained an `msrv` job that builds with exactly 1.85, so a dependency that
+  raises the requirement is caught there rather than by a user.
+
+**Language features**
+
+- `once_cell::sync::Lazy` → `std::sync::LazyLock` (standard since 1.80); the
+  `once_cell` dependency is dropped.
+- The version reported by `--version` is read from the manifest with
+  `env!("CARGO_PKG_VERSION")`. It was hard-coded as `"0.88"` while the
+  manifest said `0.9.0`.
+- The two `unwrap()`s on the filter sections became errors that name the file
+  and the missing section.
+
+**Dependencies**
+
+Six unused dependencies were removed (`chrono`, `clap`, `color-eyre`, `time`,
+`serde`, `async-std` in the library; fifteen in the binary), and `calamine`
+became a dev-dependency. The binary's manifest now lists only what it uses.
+
+Major version updates, all resolved against the registry mirror:
+
+| Crate | From | To |
+|---|---|---|
+| thiserror | 1.0 | 2.0 |
+| csv | 1.3 | 1.4 |
+| rayon | 1.8 | 1.12 |
+| reqwest | 0.12 | 0.13 |
+| rust_xlsxwriter | 0.68 | 0.71 |
+| calamine | 0.25 | 0.35 |
+| smol | 1.3 | 2.0 |
+| tokio | 1.26 | 1.54 |
+| windows | 0.57 | 0.62 |
+
+The `windows` update was the only one that needed source changes: `VARIANT`
+moved to `Win32::System::Variant`, `FindWindowSW` takes a raw pointer to the
+location instead of a reference, and `CSIDL_DESKTOP` is a plain `u32` now.
+
+Every constraint states the version that is actually resolved, so a fresh
+checkout reproduces the same build.
+
+**Result:** the whole workspace builds with **zero warnings**, clippy is clean
+under `-D warnings`, all 38 tests pass, and all eight concurrency policies
+still produce identical output.
+
 ### Deferred (deliberately, per the chosen scope)
 
 - clap `.version("0.88")` still disagrees with `Cargo.toml` `0.9.0`
