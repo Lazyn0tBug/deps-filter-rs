@@ -75,7 +75,8 @@ fn main() -> Result<(), Box<dyn Error>> {
 // concurrency policy now creates its own runtime locally.
 fn process_arguments() -> (String, String, PathBuf, ConcurrencyMode, bool) {
     let matches = Command::new("Dependency Filter")
-        .version("0.88")
+        // Read the version from the manifest, so the two can never drift apart.
+        .version(env!("CARGO_PKG_VERSION"))
         .author("zombo, fuzombo@hotmail.com")
         .about("Filters dependencies based on a list")
         .arg(

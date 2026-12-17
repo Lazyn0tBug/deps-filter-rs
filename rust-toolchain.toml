@@ -1,0 +1,8 @@
+# The toolchain the project is developed and tested with.
+#
+# "stable" keeps contributors on the current release; the minimum supported
+# version is declared as `rust-version` in Cargo.toml and is enforced by CI.
+[toolchain]
+channel = "stable"
+components = ["rustfmt", "clippy"]
+profile = "minimal"
